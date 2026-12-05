@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Asistente de pólizas</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9e9eb,#18181a);--pane:light-dark(#ffffff,#232326);--head:light-dark(#f4f4f5,#2b2b2f);--ink:light-dark(#1d1d1f,#e7e7ea);--mut:light-dark(#66666c,#9c9ca3);--line:light-dark(#cfcfd4,#3b3b40);--line2:light-dark(#e6e6e9,#303034);--zebra:light-dark(#f8f8f9,#27272a);--sel:light-dark(#d5e3f4,#2c4060);--acc:light-dark(#1f5fa8,#86b4ea);--red:light-dark(#b3261e,#ff8d84);--amb:light-dark(#8a5700,#efb653);--grn:light-dark(#2b6e2f,#86d18f)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:0;overflow-x:clip;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.app{padding:12px max(16px,2vw,env(safe-area-inset-right,0px)) 16px max(16px,2vw,env(safe-area-inset-left,0px));max-width:1500px;margin:0 auto}
+.bar{background:var(--head);border:1px solid var(--line);border-radius:4px 4px 0 0;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.ttl{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ttl b{font-size:15px}
+.ttl span{color:var(--mut)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tb,.btn{font:13px inherit;font-family:inherit;color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:3px;padding:5px 10px;min-height:30px;cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap}
+.tb:hover,.btn:hover{background:var(--zebra);border-color:var(--mut)}
+.tb:active,.btn:active{background:var(--line2)}
+.tb.def{border-color:var(--acc);color:var(--acc);font-weight:600}
+.tb[disabled]{opacity:.5;cursor:default}
+.tb input{display:none}
+.sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.rfc{display:flex;flex:none;gap:6px;align-items:center;color:var(--mut)}
+input[type=text],select{font:13px inherit;font-family:inherit;color:var(--ink);background:var(--pane);border:1px solid var(--line);border-radius:3px;padding:4px 6px;min-height:28px}
+#rfc{width:130px;text-transform:uppercase}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.msg{background:var(--pane);border:1px solid var(--line);border-top:0;padding:6px 10px;min-height:31px;color:var(--mut)}
+.msg:empty{display:none}
+.msg.err{color:var(--red)}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:10px;margin-top:10px;align-items:start}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:3px}
+.tabs{display:flex;background:var(--head);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:none;font:inherit;color:var(--mut);background:none;border:0;border-right:1px solid var(--line);padding:8px 14px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--pane);color:var(--ink);font-weight:600;box-shadow:inset 0 2px 0 var(--acc);margin-bottom:-1px}
+.tabs i{font-style:normal;color:var(--mut);font-weight:400;margin-left:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.grid th{position:sticky;top:0;background:var(--head);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line2);white-space:nowrap}
+.grid td{padding:5px 8px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);vertical-align:top}
+.grid tbody tr:nth-child(even){background:var(--zebra)}
+.grid tbody tr[data-id]{cursor:default}
+.grid tbody tr[data-id]:hover{background:var(--line2)}
+.grid tbody tr.sel,.grid tbody tr.sel:hover{background:var(--sel)}
+.grid tfoot td{font-weight:600;border-top:1px solid var(--line);background:var(--head);padding:6px 8px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.c{text-align:center;width:28px}
+.nw{white-space:nowrap}
+.cut{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mut{color:var(--mut)}.bad{color:var(--red)}.amb{color:var(--amb)}.okc{color:var(--grn)}
+.empty{padding:24px 10px;color:var(--mut)}
+.side{position:sticky;top:10px}
+.ph{background:var(--head);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;justify-content:space-between;gap:10px}
+.ph b{font-size:14px}
+.ph span{color:var(--mut)}
+.bd{padding:10px 12px 12px}
+.form{width:100%}
+.form th{text-align:left;font-weight:400;color:var(--mut);padding:4px 10px 4px 0;vertical-align:top;width:96px;white-space:nowrap}
+.form td{padding:3px 0}
+.form select{width:100%}
+.form .tb{margin-top:6px}
+.small{font-size:12px;color:var(--mut);margin-top:4px;overflow-wrap:anywhere}
+.sec{font-weight:600;margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line2)}
+.chk{list-style:none;padding:0;margin:0}
+.chk li{display:flex;gap:8px;padding:2px 0}
+.chk b{flex:none;width:14px;text-align:center}
+.k-ok b{color:var(--grn)}.k-warn b{color:var(--amb)}.k-bad b,.k-bad span{color:var(--red)}.k-info b{color:var(--mut)}
+.conf{border:1px solid var(--red);padding:8px 10px;margin-top:8px}
+.conf .tools{margin-top:8px}
+.pol{margin-top:4px;border:1px solid var(--ink)}
+.pol th{font-weight:600;text-align:left;padding:5px 6px;border-bottom:1px solid var(--ink);border-right:1px solid var(--line)}
+.pol td{padding:5px 6px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line)}
+.pol tfoot td{border-top:1px solid var(--ink);border-bottom:0;font-weight:600}
+.eq{margin-top:6px;font-size:12px;color:var(--mut)}
+.eq b{font-weight:600}
+.eq b.okc{color:var(--grn)}.eq b.bad{color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line2)}
+.sbar{display:flex;flex-wrap:wrap;margin-top:10px;background:var(--head);border:1px solid var(--line);border-radius:0 0 4px 4px;color:var(--mut)}
+.sbar span{padding:5px 10px;border-right:1px solid var(--line);white-space:nowrap}
+.sbar b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:12px;margin-top:8px}
+@media(max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+@media(max-width:700px){input[type=text],select{font-size:16px}.sep{display:none}.tabs{flex-wrap:wrap;overflow:visible;border-bottom:0}.tabs button{flex:1 1 auto;padding:8px 10px;border-bottom:1px solid var(--line)}.tabs button[aria-selected=true]{margin-bottom:0;border-bottom-color:var(--pane)}.stack thead,.stack tfoot{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:6px 8px;border-bottom:1px solid var(--line2)}.stack td{border:0;padding:1px 0}.stack td:empty,.stack td.hm{display:none}.stack td.n{grid-column:2;grid-row:1}.stack .cut{max-width:none;white-space:normal}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="ttl"><b>Pólizas</b><span id="meta"></span></div>
+    <div class="tools">
+      <label class="tb">Abrir estado de cuenta…<input type="file" id="fEdo" accept=".pdf,.xlsx,.xls,.csv"></label>
+      <label class="tb">Agregar XML…<input type="file" id="fXml" accept=".xml" multiple></label>
+      <span class="sep"></span>
+      <button class="tb def" id="bIA">Clasificar</button>
+      <button class="tb" id="bExp" hidden>Exportar CSV</button>
+      <span class="sep"></span>
+      <span class="rfc"><label for="rfc">RFC</label><input type="text" id="rfc" maxlength="13" autocomplete="off"></span>
+      <button class="tb" id="bDemo">Ejemplo</button>
+    </div>
+  </header>
+  <div class="msg" id="status"></div>
+
+  <div class="work">
+    <section class="pane">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="mov">Movimientos<i id="nMov"></i></button>
+        <button role="tab" data-tab="ale">Alertas<i id="nAle"></i></button>
+        <button role="tab" data-tab="fac">Facturas<i id="nFac"></i></button>
+        <button role="tab" data-tab="bal">Concentrado</button>
+      </nav>
+      <div id="p-mov" class="scroll"><table class="grid stack" id="tMov"></table></div>
+      <div id="p-ale" class="scroll" hidden><table class="grid stack" id="tAle"></table></div>
+      <div id="p-fac" class="scroll" hidden><table class="grid stack" id="tFac"></table></div>
+      <div id="p-bal" class="scroll" hidden><table class="grid" id="tBal"></table><div class="eq" id="balEq" style="padding:0 8px 8px"></div></div>
+    </section>
+    <aside class="pane side" id="side"></aside>
+  </div>
+  <footer class="sbar" id="sbar"></footer>
+  <div class="note" id="note"></div>
+</div>
+
+<script>
+{
+const CAT=[['1105','Bancos · cuenta de inversión'],['1110','Bancos · cuenta operativa'],['1130','Clientes nacionales'],['1150','IVA acreditable pagado'],['1155','IVA pendiente de acreditar'],['1160','Impuestos retenidos a favor'],['1190','Deudores diversos / por comprobar'],['2110','Proveedores nacionales'],['2135','IVA trasladado no cobrado'],['2140','IVA trasladado cobrado'],['2145','IEPS trasladado por pagar'],['2150','Impuestos por pagar'],['2151','ISR retenido por enterar'],['2152','IVA retenido por enterar'],['2160','Sueldos por pagar'],['4100','Ingresos por ventas'],['6100','Arrendamiento'],['6110','Teléfono e internet'],['6120','Software y suscripciones'],['6130','Combustibles'],['6140','Comisiones bancarias'],['6150','Honorarios y servicios profesionales'],['6160','Papelería y gastos generales'],['7100','Productos financieros (intereses)']];
+const CN=Object.fromEntries(CAT);
+const NEEDS_OUT=c=>c&&(c==='2110'||(c[0]==='6'&&c!=='6140'));
+const NEEDS_IN=c=>c==='1130'||c==='4100';
+const DRFC='DEM180101XY2',DNOM='Demo Comercial SA de CV';
+const DEMO={empresa:DNOM,rfc:DRFC,banco:'Banco · cuenta ****3021',periodo:'Noviembre 2026',saldoIni:412350,
+movs:[
+['2026-11-03','SPEI ENVIADO ARRENDADORA MONTEVERDE RENTA NOV','0031187',23200,0,'6100',96,'Renta mensual de oficina; el CFDI de arrendamiento tiene el mismo importe.'],
+['2026-11-04','SPEI RECIBIDO COMERCIALIZADORA ALBA SA DE CV','0041120',0,58000,'1130',94,'Cobro a cliente; liquida la factura emitida el 02/11.'],
+['2026-11-05','COMISION MANEJO DE CUENTA','',250,0,'6140',99,'Comisión bancaria; el estado de cuenta funciona como comprobante.'],
+['2026-11-05','IVA COMISION MANEJO DE CUENTA','',40,0,'1150',98,'IVA de la comisión bancaria, acreditable.'],
+['2026-11-06','PAGO SERVICIO INTERNET RED VELOZ','RV88213',1392,0,'6110',91,'Servicio mensual de internet.'],
+['2026-11-07','RETIRO CAJERO AUTOMATICO SUC 0457','ATM0457',6000,0,'1190',62,'Retiro en efectivo sin destino conocido; queda como gasto por comprobar.'],
+['2026-11-10','SPEI ENVIADO DISTRIBUIDORA ORTEGA','0101552',34800,0,'2110',88,'Pago a proveedor de mercancía.'],
+['2026-11-12','PAGO REFERENCIADO SAT LINEA CAPTURA','SAT2611',18450,0,'2150',93,'Pago de impuestos federales de octubre.'],
+['2026-11-13','DEPOSITO EN EFECTIVO SUC 0457','DEP0457',0,12500,'1190',41,'Depósito en efectivo sin referencia ni cliente identificable.'],
+['2026-11-13','PAGO NOMINA QUINCENAL DISPERSION','NOM1115',86300,0,'2160',95,'Dispersión de nómina, primera quincena.'],
+['2026-11-17','CARGO DOMICILIADO NUBEDATA SOFTWARE','ND55102',2436,0,'6120',90,'Suscripción mensual de ERP en la nube.'],
+['2026-11-18','SPEI ENVIADO DISTRIBUIDORA ORTEGA','0181960',34800,0,'2110',80,'Pago a proveedor; mismo importe que el pago del 10/11.'],
+['2026-11-20','SPEI RECIBIDO GRUPO TECA SAPI','0201733',0,29000,'1130',90,'Cobro a cliente; la factura menos la nota de crédito por pronto pago da el mismo importe.'],
+['2026-11-23','TRASPASO A CUENTA PROPIA ****4521','TR4521',50000,0,'1105',89,'Traspaso entre cuentas propias.'],
+['2026-11-25','COMPRA TDD GASOLINERA EL MIRADOR','POS8812',1850,0,'6130',84,'Combustible pagado con tarjeta de débito.'],
+['2026-11-26','SPEI ENVIADO HECTOR RAMIREZ SOTO HONORARIOS','0261388',9533.33,0,'6150',92,'Honorarios de persona física; el CFDI trae retenciones de ISR e IVA.'],
+['2026-11-27','SPEI ENVIADO SERVICIOS CONTABLES PRADO','0271404',15000,0,'6150',73,'Probables honorarios contables por el nombre del beneficiario.'],
+['2026-11-30','PAGO NOMINA QUINCENAL DISPERSION','NOM1130',86300,0,'2160',95,'Dispersión de nómina, segunda quincena.'],
+['2026-11-30','INTERESES GANADOS','INT1130',0,312.45,'7100',97,'Intereses generados por la cuenta.']],
+// uuid, tipo de comprobante, fecha, emisor rfc, emisor nombre, receptor rfc, receptor nombre, concepto, subtotal, iva, ret isr, ret iva, total, relacionados
+facts:[
+['8F2A1C3E-11B4-4C2D-9A7E-1D0B3F6A2C11','I','2026-11-01','AMO150210KJ3','Arrendadora Monteverde SA de CV',DRFC,DNOM,'Arrendamiento oficina noviembre',20000,3200,0,0,23200],
+['3B7D9E10-5A2F-4E81-B6C3-7F0A9D2E4B22','I','2026-11-02','RVT090512QW8','Red Veloz Telecom SA de CV',DRFC,DNOM,'Servicio de internet empresarial',1200,192,0,0,1392],
+['C41E6A08-9D3B-4F7C-8E25-0B6D1A9F3C33','I','2026-11-06','DOR120308LM5','Distribuidora Ortega SA de CV',DRFC,DNOM,'Mercancía para reventa',30000,4800,0,0,34800],
+['5E9B2D47-0C6A-4B18-A3F9-2D8E7C1B5D44','I','2026-11-16','NSO170921RT4','Nubedata Software S de RL de CV',DRFC,DNOM,'Licencia ERP mensual',2100,336,0,0,2436],
+['B5C7E9A1-2D4F-4E6A-8C0B-1E3D5F7A9B88','I','2026-11-24','RASH800315AB1','Héctor Ramírez Soto',DRFC,DNOM,'Asesoría fiscal noviembre',10000,1600,1000,1066.67,9533.33],
+['A0D3F5B9-7E21-4C6D-91A8-6C2B4E0F7E55','I','2026-11-02',DRFC,DNOM,'CAL110415HG7','Comercializadora Alba SA de CV','Venta de equipo',50000,8000,0,0,58000],
+['6C8E1F2A-3B5D-4A97-B0C4-9E7D2F1A8F66','I','2026-11-12',DRFC,DNOM,'GTE140630PX2','Grupo Teca SAPI de CV','Venta de refacciones',25500,4080,0,0,29580],
+['E2F4A6C8-1B3D-4F5A-9C7E-2D4F6A8C0E99','E','2026-11-19',DRFC,DNOM,'GTE140630PX2','Grupo Teca SAPI de CV','Descuento por pronto pago',500,80,0,0,580,['6C8E1F2A-3B5D-4A97-B0C4-9E7D2F1A8F66']],
+['D7A2B4C6-8E1F-4D30-A5B7-3F9C6E2D1A77','I','2026-11-24',DRFC,DNOM,'CAL110415HG7','Comercializadora Alba SA de CV','Venta de equipo, segunda entrega',15000,2400,0,0,17400]]};
+
+let S={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MX=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
+const $m=n=>MX.format(n||0);
+const r2=n=>Math.round(n*100)/100;
+const fd=s=>{const[y,m,d]=String(s).split('-');return d?`${d}/${m}`:String(s)};
+const days=(a,b)=>(new Date(a)-new Date(b))/864e5;
+const amt=m=>m.cargo||m.abono;
+const pl=(n,s,p)=>n===1?s:(p||s+'s');
+const norm=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const STOP=new Set(['SA','DE','CV','RL','SAPI','SAB','SC','LA','EL','LOS','LAS','Y']);
+const toks=s=>norm(s).split(/[^A-Z0-9]+/).filter(t=>t.length>3&&!STOP.has(t));
+const blank=()=>({empresa:'',rfc:'',banco:'',periodo:'',saldoIni:null,demo:false,movs:[],facts:[],sel:null});
+
+function loadDemo(){
+  S={empresa:DEMO.empresa,rfc:DEMO.rfc,banco:DEMO.banco,periodo:DEMO.periodo,saldoIni:DEMO.saldoIni,demo:true,
+    movs:DEMO.movs.map((r,i)=>({id:i+1,fecha:r[0],desc:r[1],ref:r[2],cargo:r[3],abono:r[4],cuenta:r[5],conf:r[6],razon:r[7],src:'auto',ok:false})),
+    facts:DEMO.facts.map(r=>({uuid:r[0],tipoC:r[1],fecha:r[2],emR:r[3],emN:r[4],reR:r[5],reN:r[6],concepto:r[7],subtotal:r[8],iva:r[9],isr:r[10],riv:r[11],total:r[12],rel:r[13]||[],metodo:r[0].startsWith('C41E')?'PPD':'PUE'})),sel:1};
+  S.movs[0].ok=S.movs[1].ok=true;
+  $('rfc').value=S.rfc;retype();match();render();
+}
+
+// Emitida / recibida se decide siempre desde los RFC guardados del XML, así un cambio de RFC corrige todo lo ya cargado.
+function retype(){
+  const r=S.rfc;
+  S.facts.forEach(f=>{
+    if(r&&f.emR===r){f.tipo='emitida';f.rfc=f.reR;f.nombre=f.reN||f.reR}
+    else if(r&&f.reR===r){f.tipo='recibida';f.rfc=f.emR;f.nombre=f.emN||f.emR}
+    else{f.tipo=null;f.rfc=f.emR;f.nombre=f.emN||f.emR||'Sin nombre'}
+  });
+}
+function inferRFC(){
+  const n={};S.facts.forEach(f=>{[f.emR,f.reR].forEach(r=>{if(r)n[r]=(n[r]||0)+1})});
+  const e=Object.entries(n).sort((a,b)=>b[1]-a[1]);
+  // Solo adivina si un RFC aparece en 2 o más facturas y claramente más que cualquier otro; con una sola factura emisor y receptor empatan.
+  return e[0]&&e[0][1]>=2&&(!e[1]||e[0][1]>e[1][1])?e[0][0]:'';
+}
+function rfcOptions(){
+  const n={};S.facts.forEach(f=>{[[f.emR,f.emN],[f.reR,f.reN]].forEach(([r,nm])=>{if(!r)return;n[r]=n[r]||{r,nm:nm||r,c:0};n[r].c++})});
+  return Object.values(n).sort((a,b)=>b.c-a.c).slice(0,4);
+}
+const isInv=f=>f.tipo&&f.tipoC!=='E';
+const ncsOf=f=>S.facts.filter(n=>n.tipoC==='E'&&n.rel.includes(f.uuid));
+function net(f){
+  const o={total:f.total,sub:f.subtotal,iva:f.iva,ieps:f.ieps||0,isr:f.isr||0,riv:f.riv||0};
+  ncsOf(f).forEach(n=>{o.total-=n.total;o.sub-=n.subtotal;o.iva-=n.iva;o.ieps-=n.ieps||0;o.isr-=n.isr||0;o.riv-=n.riv||0});
+  for(const k in o)o[k]=r2(o[k]);return o;
+}
+
+function match(){
+  const used=new Set();S.movs.forEach(m=>{m.fact=null;m.diff=0});
+  for(const m of S.movs){const L=m.factLock;if(L&&L!=='__none__'){const f=S.facts.find(x=>x.uuid===L);if(f&&isInv(f)&&!used.has(L)){m.fact=L;used.add(L)}else m.factLock=null}}
+  const order=[...S.movs].sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:a.id-b.id);
+  for(const m of order){
+    if(m.fact||m.factLock)continue;
+    const tipo=m.cargo?'recibida':'emitida',a=amt(m),mt=toks(m.desc);let best=null,bs=0;
+    for(const f of S.facts){
+      if(f.tipo!==tipo||!isInv(f)||used.has(f.uuid))continue;
+      const t=net(f).total;if(t<=0)continue;
+      const dr=Math.abs(a-t)/t,dd=days(m.fecha,f.fecha);
+      if(dr>.05||dd<-5||dd>60)continue;
+      const ft=toks(f.nombre),name=ft.length?ft.filter(x=>mt.some(y=>y.includes(x)||x.includes(y))).length/ft.length:0;
+      if(dr>.001&&name===0)continue;
+      const sc=(1-dr*15)*.55+name*.35+(1-Math.abs(dd)/60)*.1;
+      if(sc>bs){bs=sc;best=f}
+    }
+    if(best&&bs>.45){m.fact=best.uuid;used.add(best.uuid)}
+  }
+  S.movs.forEach(m=>{const f=factOf(m);if(f)m.diff=r2(amt(m)-net(f).total)});
+}
+const factOf=m=>m.fact?S.facts.find(f=>f.uuid===m.fact):null;
+
+function alertsOf(m){
+  const A=[],a=amt(m),c=m.cuenta,f=factOf(m);
+  if(!c){A.push(['none','Sin clasificar']);return A}
+  if(m.noCfdi&&c[0]==='6'&&c!=='6140'&&m.noCfdi!=='Gasto no deducible')A.push(['info','Marcado sin CFDI: el gasto no es deducible ni su IVA acreditable']);
+  if(m.cargo&&c==='2110'&&!f&&!m.noCfdi)A.push(['bad','Pago a proveedor sin CFDI: sin la factura no hay IVA acreditable ni soporte de la deuda']);
+  else if(m.cargo&&NEEDS_OUT(c)&&!f&&!m.noCfdi)A.push(['bad','Gasto sin CFDI: no sería deducible ni su IVA acreditable']);
+  if(m.abono&&NEEDS_IN(c)&&!f&&!m.noCfdi)A.push(['bad','Cobro sin factura emitida que lo respalde']);
+  if(m.abono&&c==='1190')A.push(['bad','Depósito sin identificar: confirma el origen antes de registrar']);
+  if(m.cargo&&/RETIRO|EFECTIVO|CAJERO/.test(norm(m.desc))&&a>2000)A.push(['warn','Efectivo mayor a $2,000: no deducible si se usa para pagar gastos (art. 27 fr. III LISR)']);
+  const mt=toks(m.desc);
+  const dup=S.movs.find(o=>o.id!==m.id&&amt(o)===a&&!!o.cargo===!!m.cargo&&(o.fecha<m.fecha||(o.fecha===m.fecha&&o.id<m.id))&&days(m.fecha,o.fecha)<=10&&toks(o.desc).some(t=>mt.includes(t)));
+  if(dup&&!/NOMINA/.test(norm(m.desc)))A.push(['bad',`Posible pago duplicado del ${fd(dup.fecha)} por el mismo importe`]);
+  if(f)verify(m,f).forEach(x=>{if(x[0]==='bad'||x[0]==='warn')A.push(x)});
+  if(!f&&!m.noCfdi&&a>=10000&&a%1000===0&&m.cargo&&c[0]!=='2'&&c!=='1105')A.push(['warn','Monto redondo sin soporte documental']);
+  if(m.conf!=null&&m.conf<70&&m.src!=='manual')A.push(['warn',`Confianza baja de la clasificación (${m.conf}%)`]);
+  const wd=new Date(m.fecha+'T12:00').getDay();if((wd===0||wd===6)&&a>=5000)A.push(['info','Operación en fin de semana']);
+  return A;
+}
+// Revisión de que el CFDI corresponda al movimiento: dirección, importe, fecha, tercero y método de pago.
+function verify(m,f){
+  const V=[],a=amt(m),n=net(f).total,d=r2(a-n);
+  if(m.cargo)V.push(f.tipo==='recibida'?['ok',`Factura recibida por tu empresa (${S.rfc})`]:['bad',f.tipo==='emitida'?'La factura la emitiste tú, pero el movimiento es un pago':'La factura no está a nombre de tu empresa']);
+  else V.push(f.tipo==='emitida'?['ok',`Factura emitida por tu empresa (${S.rfc})`]:['bad',f.tipo==='recibida'?'Es una factura recibida, pero el movimiento es un cobro':'La factura no está a nombre de tu empresa']);
+  if(Math.abs(d)<1)V.push(['ok',`El importe coincide (${$m(n)}${n!==f.total?', neto de notas de crédito':''})`]);
+  else if(d<0)V.push(['warn',`Pago parcial: cubre ${Math.round(a/n*100)}% de la factura; faltan ${$m(-d)}`]);
+  else V.push([d/n>.05?'bad':'warn',`El movimiento excede la factura por ${$m(d)}`]);
+  const dd=Math.round(days(m.fecha,f.fecha));
+  if(dd<-5)V.push(['warn',`La factura es ${-dd} días posterior al movimiento`]);
+  else if(dd>90)V.push(['warn',`La factura tiene ${dd} días de antigüedad al pago`]);
+  else V.push(['ok','Fecha congruente con el movimiento']);
+  const ft=toks(f.nombre),mt=toks(m.desc);
+  V.push(ft.some(x=>mt.some(y=>y.includes(x)||x.includes(y)))?['ok','El tercero aparece en el concepto del banco']:['info',`«${f.nombre}» no aparece en el concepto del banco; confirma el beneficiario`]);
+  if(f.metodo==='PPD')V.push(['warn',m.cargo?'Factura PPD: pide al proveedor el complemento de pago (REP) de este pago; el IVA se acredita con él':'Factura PPD: emite el complemento de pago (REP) de este cobro a más tardar el día 5 del mes siguiente']);
+  else if(f.metodo==='PUE'&&f.fecha.slice(0,7)!==m.fecha.slice(0,7))V.push(['warn','Factura PUE pagada en otro mes: debió emitirse como PPD con complemento de pago']);
+  else if(f.metodo)V.push(['ok',`Método de pago ${f.metodo}`]);
+  return V;
+}
+async function attachXML(m,file){
+  let r=null;try{r=parseCFDI(await file.text())}catch{}
+  const fail=t=>{m.attachMsg=t;render()};
+  if(!r)return fail('No se adjuntó: el archivo no es un CFDI timbrado válido.');
+  if(r.skip)return fail(r.skip==='P'?'No se adjuntó: es un complemento de pago (REP), no una factura. Adjunta la factura que ampara este movimiento.':r.skip==='N'?'No se adjuntó: es un recibo de nómina; la nómina se concilia contra la dispersión, no por movimiento.':`No se adjuntó: CFDI tipo ${r.skip} no soportado.`);
+  let rfcNote='';
+  if(!S.rfc){const g=m.cargo?r.reR:r.emR;if(g){S.rfc=g;$('rfc').value=g;rfcNote=` Tomé ${g} como tu RFC porque es el ${m.cargo?'receptor de la factura de un pago':'emisor de la factura de un cobro'}.`}}
+  const isNew=!S.facts.some(f=>f.uuid===r.uuid);if(isNew)S.facts.push(r);retype();
+  const f=S.facts.find(x=>x.uuid===r.uuid);
+  if(!f.tipo){if(isNew)S.facts.splice(S.facts.indexOf(f),1);return fail(`No se adjuntó: la factura no está a nombre de tu empresa (${S.rfc}). Emisor ${r.emR}, receptor ${r.reR}.${S.demo?' Estás en el ejemplo: carga primero tu estado de cuenta.':''}`)}
+  if(f.tipoC==='E'){match();return fail('No se adjuntó: es una nota de crédito. La agregué a la lista de facturas y se resta de su factura relacionada.')}
+  if((m.cargo&&f.tipo!=='recibida')||(m.abono&&f.tipo!=='emitida')){match();return fail(`No se adjuntó: ${m.cargo?'la factura la emitiste tú y el movimiento es un pago':'es una factura recibida y el movimiento es un cobro'}.${isNew?' Quedó en la lista de facturas.':''}`)}
+  const mm=mismatch(m,f);
+  if(mm){match();S.pend={mid:m.id,uuid:f.uuid,att:true,msg:mm,note:rfcNote};render();return}
+  finishAttach(m,f,rfcNote);
+}
+const NOCFDI=['Comisión o cargo bancario (lo ampara el estado de cuenta)','Traspaso entre cuentas propias','Pago de impuestos o cuotas (lo ampara el acuse)','Nómina (se ampara con los CFDI de nómina)','Préstamo, aportación o devolución','Gasto no deducible','Otro motivo'];
+function defReason(m){return{'6140':NOCFDI[0],'1150':NOCFDI[0],'1105':NOCFDI[1],'2150':NOCFDI[2],'2160':NOCFDI[3]}[m.cuenta]||NOCFDI[6]}
+// Diferencia mayor a 5 % entre movimiento y factura: se pide confirmación antes de ligar.
+function mismatch(m,f){
+  const a=amt(m),n=net(f).total,d=Math.abs(a-n),p=d/Math.max(a,n);if(p<=.05)return null;
+  const ft=toks(f.nombre),mt=toks(m.desc),nameOk=ft.some(x=>mt.some(y=>y.includes(x)||x.includes(y)));
+  return`La factura de ${f.nombre} por ${$m(n)} no cuadra con el movimiento de ${$m(a)}: diferencia de ${$m(d)} (${Math.round(p*100)}%).${nameOk?(a<n?' Si es un pago parcial, confírmalo.':''):' Además, ese nombre no aparece en el concepto del banco.'}`;
+}
+function link(m,uuid,att){
+  const o=S.movs.find(x=>x!==m&&x.fact===uuid);if(o){o.factLock=null;o.attached=false}
+  m.factLock=uuid;m.attached=!!att;m.noCfdi=null;m.attachMsg=null;S.pend=null;match();render();return o;
+}
+function finishAttach(m,f,rfcNote){
+  const o=link(m,f.uuid,true);
+  const obs=verify(m,f).filter(x=>x[0]==='bad'||x[0]==='warn').length;
+  status(`CFDI adjuntado a ${m.folio}${o?` (lo quité de ${o.folio})`:''}: ${obs?obs+' '+pl(obs,'observación','observaciones')+' en la revisión.':'todas las revisiones pasan.'}${rfcNote}`);
+}
+const flagsOf=m=>alertsOf(m).filter(x=>x[0]==='bad'||x[0]==='warn').sort((a,b)=>a[0]===b[0]?0:a[0]==='bad'?-1:1);
+const level=m=>{const A=alertsOf(m);if(A.some(x=>x[0]==='none'))return'none';if(A.some(x=>x[0]==='bad'))return'bad';if(A.some(x=>x[0]==='warn'))return'warn';return'ok'};
+
+function lines(m){
+  const a=amt(m),c=m.cuenta,f=factOf(m),B='1110',L=[];if(!c)return L;
+  const add=(k,d,h)=>{d=r2(d);h=r2(h);if(d||h)L.push([k,d,h])};
+  if(!f){if(m.cargo){add(c,a,0);add(B,0,a)}else{add(B,a,0);add(c,0,a)}return L}
+  const n=net(f),k=n.total>0?Math.min(a,n.total)/n.total:0,iva=r2(n.iva*k),ieps=r2(n.ieps*k),isr=r2(n.isr*k),riv=r2(n.riv*k);
+  if(m.cargo){
+    if(c==='2110'){add(c,a,0);add(B,0,a);add('1150',iva-riv,0);add('1155',0,iva-riv)}
+    else if(c[0]==='6'&&c!=='6140'){add(c,a+isr+riv-iva,0);add('1150',iva-riv,0);add('1155',riv,0);add(B,0,a);add('2151',0,isr);add('2152',0,riv)}
+    else{add(c,a,0);add(B,0,a)}
+  }else{
+    if(c==='1130'){add(B,a,0);add(c,0,a);add('2135',iva,0);add('2140',0,iva)}
+    else if(c==='4100'){add(B,a,0);add('1160',isr+riv,0);add(c,0,a+isr+riv-iva-ieps);add('2140',0,iva);add('2145',0,ieps)}
+    else{add(B,a,0);add(c,0,a)}
+  }
+  return L;
+}
+function folios(){let e=0,i=0;[...S.movs].sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:a.id-b.id).forEach(m=>{m.folio=m.cargo?'E-'+String(++e).padStart(3,'0'):'I-'+String(++i).padStart(3,'0')})}
+
+let TAB='mov';
+const N2=new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nn=v=>v?N2.format(v):'';
+const short=s=>{const t=String(s||'').split(/\s+/).find(w=>w.length>2&&!STOP.has(norm(w)))||String(s||'');return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()};
+
+function render(){
+  folios();
+  const M=S.movs,cls=M.filter(m=>m.cuenta),needs=M.filter(m=>!m.noCfdi&&(m.cargo?NEEDS_OUT(m.cuenta):NEEDS_IN(m.cuenta))),conc=needs.filter(m=>m.fact);
+  const flagged=M.map(m=>[m,flagsOf(m)]).filter(x=>x[1].length).sort((a,b)=>(a[1][0][0]==='bad'?0:1)-(b[1][0][0]==='bad'?0:1)||(a[0].fecha<b[0].fecha?-1:1));
+  const rev=M.filter(m=>m.ok).length,tc=M.reduce((s,m)=>s+m.cargo,0),ta=M.reduce((s,m)=>s+m.abono,0);
+  const fin=S.saldoIni!=null?S.saldoIni-tc+ta:null;
+  $('meta').textContent=[S.empresa,S.banco,S.periodo].filter(Boolean).join(' — ')||(S.facts.length?'Facturas cargadas, falta el estado de cuenta':'Sin estado de cuenta');
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===TAB)));
+  ['mov','ale','fac','bal'].forEach(t=>{$('p-'+t).hidden=t!==TAB});
+  $('nMov').textContent=M.length?`(${M.length})`:'';$('nAle').textContent=flagged.length?`(${flagged.length})`:'';$('nFac').textContent=S.facts.length?`(${S.facts.length})`:'';
+
+  $('tMov').innerHTML=`<thead><tr><th class="c" title="Revisado">✓</th><th>Folio</th><th>Fecha</th><th>Concepto</th><th>Cuenta</th><th>CFDI</th><th class="n">Cargo</th><th class="n">Abono</th><th class="n">Conf.</th><th class="c" title="Alertas">!</th></tr></thead><tbody>${M.length?M.map(m=>{
+    const f=factOf(m),lv=level(m),nf=flagsOf(m).length,need=m.cargo?NEEDS_OUT(m.cuenta):NEEDS_IN(m.cuenta);
+    const cf=f?`<span class="okc">${esc(short(f.nombre))}${m.attached&&m.factLock===f.uuid?' (XML)':''}${Math.abs(m.diff)>=1?' ≠':''}</span>`:m.noCfdi?'<span class="mut">No requiere</span>':need?'<span class="bad">Falta</span>':'<span class="mut">—</span>';
+    const co=m.src==='manual'?'<span class="mut">Man.</span>':m.conf!=null?`<span class="${m.conf<70?'bad':m.conf<85?'amb':''}">${m.conf}%</span>`:'';
+    return`<tr data-id="${m.id}" tabindex="0" class="${m.id===S.sel?'sel':''}"><td class="c${m.ok?'':' hm'}">${m.ok?'✓':''}</td><td class="nw hm">${m.folio}</td><td class="nw">${fd(m.fecha)}</td><td>${esc(m.desc)}</td><td class="cut" title="${esc(m.cuenta?m.cuenta+' '+(CN[m.cuenta]||''):'')}">${m.cuenta?`${esc(m.cuenta)} ${esc(CN[m.cuenta]||'')}`:'<span class="amb">Sin clasificar</span>'}</td><td class="nw">${cf}</td><td class="n">${nn(m.cargo)}</td><td class="n">${nn(m.abono)}</td><td class="n hm">${co}</td><td class="c">${nf?`<span class="${lv==='bad'?'bad':'amb'}">${nf}</span>`:''}</td></tr>`}).join(''):`<tr><td colspan="10" class="empty">${S.facts.length?'Ya hay facturas cargadas. Abre el estado de cuenta (PDF, Excel o CSV).':'Abre un estado de cuenta en PDF, Excel o CSV, o carga el ejemplo.'}</td></tr>`}</tbody>${M.length?`<tfoot><tr><td colspan="6">Totales</td><td class="n">${N2.format(tc)}</td><td class="n">${N2.format(ta)}</td><td colspan="2"></td></tr></tfoot>`:''}`;
+
+  $('tAle').innerHTML=`<thead><tr><th>Folio</th><th>Fecha</th><th>Concepto</th><th class="n">Importe</th><th>Observación</th></tr></thead><tbody>${flagged.length?flagged.map(([m,F])=>`<tr data-id="${m.id}" tabindex="0" class="${m.id===S.sel?'sel':''}"><td class="nw">${m.folio}</td><td class="nw">${fd(m.fecha)}</td><td>${esc(m.desc)}</td><td class="n">${N2.format(amt(m))}</td><td>${F.map(x=>`<div class="${x[0]==='bad'?'bad':'amb'}">${esc(x[1])}</div>`).join('')}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">${M.length?'Sin alertas.':'Las alertas aparecen al cargar y clasificar movimientos.'}</td></tr>`}</tbody>`;
+
+  const by={};M.forEach(m=>{if(m.fact)by[m.fact]=m});
+  const st=f=>{
+    if(!f.tipo)return'<span class="bad">RFC ajeno a la empresa</span>';
+    if(f.tipoC==='E'){const r=S.facts.find(x=>f.rel.includes(x.uuid));return r?`<span class="mut">Aplica a factura del ${fd(r.fecha)}</span>`:'<span class="amb">Sin factura relacionada</span>'}
+    const m=by[f.uuid];return m?`<span class="okc">Ligada a ${m.folio}</span>`:`<span class="amb">${f.tipo==='emitida'?'Pendiente de cobro':'Pendiente de pago'}</span>`};
+  const tl=f=>(f.tipoC==='E'?'N. crédito ':'')+(f.tipo==='emitida'?'Emitida':f.tipo==='recibida'?'Recibida':'—');
+  $('tFac').innerHTML=`<thead><tr><th>Fecha</th><th>Tipo</th><th>RFC</th><th>Nombre</th><th>Concepto</th><th class="n">Total</th><th>Estatus</th></tr></thead><tbody>${S.facts.length?[...S.facts].sort((a,b)=>a.fecha<b.fecha?-1:1).map(f=>`<tr><td class="nw">${fd(f.fecha)}</td><td class="nw">${esc(tl(f))}${f.metodo?' · '+esc(f.metodo):''}</td><td class="nw hm">${esc(f.rfc)}</td><td>${esc(f.nombre)}</td><td class="hm">${esc(f.concepto)}${f.isr||f.riv?' <span class="mut">(con retenciones)</span>':''}${f.ieps?' <span class="mut">(con IEPS)</span>':''}</td><td class="n">${f.tipoC==='E'?'−':''}${N2.format(f.total)}</td><td class="nw">${st(f)}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Agrega los XML de tus CFDI para conciliar.</td></tr>'}</tbody>`;
+
+  const T={};M.forEach(m=>lines(m).forEach(([c,d,h])=>{T[c]=T[c]||[0,0];T[c][0]+=d;T[c][1]+=h}));
+  const ks=Object.keys(T).sort(),sd=r2(ks.reduce((s,k)=>s+T[k][0],0)),sh=r2(ks.reduce((s,k)=>s+T[k][1],0));
+  $('tBal').innerHTML=`<thead><tr><th>Cuenta</th><th>Nombre</th><th class="n">Debe</th><th class="n">Haber</th></tr></thead><tbody>${ks.length?ks.map(k=>`<tr><td class="nw">${k}</td><td>${esc(CN[k]||'')}</td><td class="n">${nn(T[k][0])}</td><td class="n">${nn(T[k][1])}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Aún no hay asientos.</td></tr>'}</tbody>${ks.length?`<tfoot><tr><td colspan="2">Sumas</td><td class="n">${N2.format(sd)}</td><td class="n">${N2.format(sh)}</td></tr></tfoot>`:''}`;
+  $('balEq').innerHTML=ks.length?(sd===sh?`<b class="okc">Cuadra.</b> Debe = Haber en ${cls.length} pólizas.`:'<b class="bad">Las sumas no coinciden.</b>'):'';
+
+  const sb=[[M.length,'movimientos'],[`${conc.length}/${needs.length}`,'con CFDI'],[flagged.length,pl(flagged.length,'con alerta','con alertas')],[`${rev}/${M.length}`,'revisados'],[cls.length?Math.round(cls.reduce((s,m)=>s+(m.conf??100),0)/cls.length)+'%':'—','confianza media']];
+  if(S.saldoIni!=null)sb.push([$m(S.saldoIni),'saldo inicial'],[$m(fin),'saldo final']);
+  $('sbar').innerHTML=sb.map(x=>`<span><b>${esc(x[0])}</b> ${x[1]}</span>`).join('');
+  $('note').textContent=S.demo?'Datos de ejemplo con empresa, proveedores y UUID ficticios. Catálogo de cuentas simplificado.':'';
+  $('bExp').hidden=!cls.length;
+  renderSide();
+}
+
+function renderSide(){
+  const m=S.movs.find(x=>x.id===S.sel);
+  if(S.pend&&S.pend.mid!==S.sel)S.pend=null;
+  if(!m){$('side').innerHTML='<div class="ph"><b>Póliza</b></div><div class="empty">Selecciona un movimiento.</div>';return}
+  const f=factOf(m),L=lines(m),d=r2(L.reduce((s,l)=>s+l[1],0)),h=r2(L.reduce((s,l)=>s+l[2],0));
+  const tipo=m.cargo?'recibida':'emitida',owner={};S.movs.forEach(o=>{if(o!==m&&o.fact)owner[o.fact]=o});
+  const opts=S.facts.filter(x=>x.tipo===tipo&&isInv(x)).sort((a,b)=>a.fecha<b.fecha?-1:1);
+  const V=f?verify(m,f):[],vt=new Set(V.map(x=>x[1])),A=alertsOf(m).filter(x=>x[0]!=='none'&&!vt.has(x[1]));
+  const IC={ok:'✓',warn:'!',bad:'✕',info:'·'};
+  const n=f?net(f):null,ncs=f?ncsOf(f):[];
+  const det=f?[['Subtotal',f.subtotal],['IVA',f.iva],['IEPS',f.ieps||0],['Ret. ISR',-(f.isr||0)],['Ret. IVA',-(f.riv||0)]].filter(x=>x[1]).map(x=>`${x[0]} ${N2.format(x[1])}`).concat(ncs.length?[`N. crédito −${N2.format(ncs.reduce((s,x)=>s+x.total,0))}`]:[]).join(' · ')+` · Neto ${N2.format(n.total)}`:'';
+  const notes=[];
+  if(L.some(l=>l[0]==='1155'||l[0]==='2135'))notes.push('El IVA pasa de pendiente a efectivamente pagado o cobrado (flujo de efectivo).');
+  if(L.some(l=>l[0]==='2151'||l[0]==='2152'))notes.push('Las retenciones se enteran al SAT a más tardar el día 17 del mes siguiente; el IVA retenido se acredita hasta que se entera.');
+  if(m.cargo&&n&&n.ieps&&m.cuenta&&m.cuenta[0]==='6')notes.push('El IEPS se suma al gasto: solo es acreditable si tu empresa también traslada IEPS al vender esos bienes.');
+  if(m.cuenta==='2110'&&n&&(n.isr||n.riv))notes.push('Las retenciones de esta factura van en la póliza de provisión, no en la de pago.');
+  $('side').innerHTML=`<div class="ph"><b>Póliza de ${m.cargo?'egresos':'ingresos'} ${m.folio}</b><span>${fd(m.fecha)}</span></div><div class="bd">
+  <table class="form"><tbody>
+  <tr><th>Concepto</th><td>${esc(m.desc)}</td></tr>
+  ${m.ref?`<tr><th>Referencia</th><td>${esc(m.ref)}</td></tr>`:''}
+  <tr><th>Importe</th><td class="nw">${$m(amt(m))} <span class="mut">${m.cargo?'cargo':'abono'}</span></td></tr>
+  <tr><th><label for="selC">Cuenta</label></th><td><select id="selC"><option value="">Elegir cuenta…</option>${CAT.filter(c=>c[0]!=='1110').map(c=>`<option value="${c[0]}"${c[0]===m.cuenta?' selected':''}>${c[0]} ${esc(c[1])}</option>`).join('')}</select>
+    ${m.razon?`<div class="small">${m.src==='manual'?'Asignada a mano.':'Sugerencia automática ('+(m.conf??'—')+'%):'} ${esc(m.razon)}</div>`:''}</td></tr>
+  <tr><th><label for="selF">Comprobante</label></th><td><select id="selF"><option value="">Sin factura</option><option value="__no__"${m.noCfdi?' selected':''}>No requiere CFDI</option>${opts.map(x=>`<option value="${esc(x.uuid)}"${x.uuid===m.fact?' selected':''}>${fd(x.fecha)} ${esc(x.nombre)} · ${N2.format(net(x).total)}${owner[x.uuid]?' · en '+owner[x.uuid].folio:''}</option>`).join('')}</select>
+    ${m.noCfdi?`<select id="selR" style="margin-top:4px" aria-label="Motivo">${NOCFDI.map(r=>`<option${r===m.noCfdi?' selected':''}>${esc(r)}</option>`).join('')}</select>`:''}
+    ${f?`<div class="small">${m.attached&&m.factLock===f.uuid?'XML adjunto. ':''}${esc(det)}<br>UUID ${esc(f.uuid)}${f.metodo?' · '+esc(f.metodo):''}</div>`:''}
+    ${S.pend&&S.pend.mid===m.id?`<div class="conf"><b>¿Ligar esta factura de todos modos?</b><div>${esc(S.pend.msg)}</div><div class="tools"><button class="tb def" id="pOk">Ligar</button><button class="tb" id="pNo">Cancelar</button></div></div>`:''}
+    ${m.attachMsg?`<div class="small bad">${esc(m.attachMsg)}</div>`:''}
+    <label class="tb">${f?'Reemplazar XML…':'Adjuntar XML…'}<input type="file" id="attX" accept=".xml"></label></td></tr>
+  </tbody></table>
+  ${V.length?`<div class="sec">Revisión del CFDI</div><ul class="chk">${V.map(x=>`<li class="k-${x[0]}"><b>${IC[x[0]]}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>`:''}
+  ${A.length?`<div class="sec">Observaciones</div><ul class="chk">${A.map(x=>`<li class="k-${x[0]}"><b>${IC[x[0]]||'·'}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>`:''}
+  <div class="sec">Asientos</div>
+  <div class="scroll"><table class="pol"><thead><tr><th>Cuenta</th><th>Nombre</th><th class="n">Debe</th><th class="n">Haber</th></tr></thead><tbody>${L.length?L.map(l=>`<tr><td class="nw">${l[0]}</td><td>${esc(CN[l[0]]||'')}</td><td class="n">${nn(l[1])}</td><td class="n">${nn(l[2])}</td></tr>`).join(''):'<tr><td colspan="4" class="mut">Elige una cuenta para generar los asientos.</td></tr>'}</tbody>${L.length?`<tfoot><tr><td colspan="2">Sumas iguales</td><td class="n">${N2.format(d)}</td><td class="n">${N2.format(h)}</td></tr></tfoot>`:''}</table></div>
+  ${L.length?`<div class="eq">${d===h?'<b class="okc">Cuadra.</b>':'<b class="bad">No cuadra por '+$m(Math.abs(d-h))+'.</b>'} ${esc(notes.join(' '))}</div>`:''}
+  <div class="acts"><button class="tb${m.ok?'':' def'}" id="bOk">${m.ok?'Quitar revisado':'Marcar revisado'}</button><button class="tb" id="bNext">Siguiente pendiente</button></div></div>`;
+  $('selC').onchange=e=>{m.cuenta=e.target.value||null;m.src='manual';m.razon=m.razon||'Cuenta asignada manualmente.';render()};
+  $('selF').onchange=e=>{const v=e.target.value;S.pend=null;m.attachMsg=null;
+    if(v==='__no__'){m.noCfdi=defReason(m);m.factLock='__none__';m.attached=false;match();render();return}
+    if(!v){m.noCfdi=null;m.factLock='__none__';m.attached=false;match();render();return}
+    const x=S.facts.find(y=>y.uuid===v),mm=x&&mismatch(m,x);
+    if(mm){S.pend={mid:m.id,uuid:v,att:false,msg:mm};render();return}
+    link(m,v,false)};
+  if($('selR'))$('selR').onchange=e=>{m.noCfdi=e.target.value;render()};
+  if($('pOk'))$('pOk').onclick=()=>{const p=S.pend,x=S.facts.find(y=>y.uuid===p.uuid);if(!x){S.pend=null;render();return}if(p.att)finishAttach(m,x,p.note||'');else{const o=link(m,p.uuid,false);status(`Factura ligada a ${m.folio} con la diferencia confirmada por ti.${o?` La quité de ${o.folio}.`:''}`)}};
+  if($('pNo'))$('pNo').onclick=()=>{S.pend=null;render();status('No se ligó la factura.')};
+  $('attX').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(x)await attachXML(m,x)};
+  $('bOk').onclick=()=>{m.ok=!m.ok;render()};
+  $('bNext').onclick=()=>{const i=S.movs.indexOf(m),N=S.movs.length;for(let j=1;j<N;j++){const p=S.movs[(i+j)%N];if(!p.ok){S.sel=p.id;TAB='mov';render();return}}status('No quedan movimientos pendientes de revisar.')};
+}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){TAB=t.dataset.tab;render()}});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('tr[data-id]');if(!t)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click()}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const s=e.key==='ArrowDown'?t.nextElementSibling:t.previousElementSibling;if(s&&s.dataset.id){S.sel=+s.dataset.id;render();const r=document.querySelector(`#p-${TAB} tr[data-id="${s.dataset.id}"]`);if(r)r.focus()}}});
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(!t)return;S.sel=+t.dataset.id;if(S.pend&&S.pend.mid!==S.sel)S.pend=null;render();
+  // La tabla se vuelve a dibujar: devolver el foco al renglón para que sigan funcionando las flechas.
+  if(t.tagName==='TR'){const r=document.querySelector(`#p-${TAB} tr[data-id="${t.dataset.id}"]`);if(r)r.focus({preventScroll:true})}
+  if(innerWidth<=1000)$('side').scrollIntoView({behavior:'smooth',block:'start'})});
+
+function status(t,err,opts){
+  const el=$('status');el.textContent=t||'';el.className='msg'+(err?' err':'');
+  if(opts&&opts.length){const p=document.createElement('div');p.className='pick';opts.forEach(o=>{const b=document.createElement('button');b.className='btn';b.dataset.rfc=o.r;b.textContent=`${o.nm} · ${o.r}`;p.appendChild(b)});el.appendChild(p)}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rfc]');if(b)applyRFC(b.dataset.rfc)});
+const errMsg=e=>e?.message?String(e.message):'Ocurrió un error. Intenta de nuevo.';
+
+const libs={};
+function lib(url){return libs[url]||(libs[url]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=()=>ko({message:'No se pudo cargar el lector de archivos.'});document.head.appendChild(s)}))}
+const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',PDF_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+
+const num=v=>{if(typeof v==='number')return Math.abs(v);const s=String(v??'').replace(/[$,\s]/g,'').replace(/[()]/g,'');const n=parseFloat(s);return isFinite(n)?Math.abs(n):0};
+// Fechas en texto se leen como día/mes/año (formato de bancos en México), salvo que la columna demuestre mes/día (mdy).
+function toISO(v,mdy){
+  const p=n=>String(n).padStart(2,'0');
+  if(v instanceof Date)return isNaN(v)?'':`${v.getFullYear()}-${p(v.getMonth()+1)}-${p(v.getDate())}`;
+  const s=String(v||'').trim();let r=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(r){const y=r[3].length===2?'20'+r[3]:r[3],d=mdy?r[2]:r[1],m=mdy?r[1]:r[2];return +m>=1&&+m<=12&&+d>=1&&+d<=31?`${y}-${p(m)}-${p(d)}`:''}
+  r=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(r)return r[0];
+  return pdfDate(s,'');
+}
+function isMDY(vals){const x=vals.map(v=>String(v||'').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]/)).filter(Boolean);return x.some(a=>+a[2]>12)&&!x.some(a=>+a[1]>12)}
+function heuristic(rows){
+  for(let i=0;i<Math.min(rows.length,40);i++){
+    const h=rows[i].map(x=>norm(x));const ix=re=>h.findIndex(x=>re.test(x));
+    const fe=ix(/FECHA/),de=ix(/CONCEPTO|DESCRIPCION|DETALLE|MOVIMIENTO/),ca=ix(/CARGO|RETIRO|DEBITO/),ab=ix(/ABONO|DEPOSITO|CREDITO/),rf=ix(/REFERENCIA|FOLIO/);
+    if(fe<0||de<0||(ca<0&&ab<0))continue;
+    const body=rows.slice(i+1),mdy=isMDY(body.map(r=>r[fe]));
+    const out=[];for(const r of body){const f=toISO(r[fe],mdy);if(!f)continue;const c=ca>=0?num(r[ca]):0,a=ab>=0?num(r[ab]):0;if(!c&&!a)continue;out.push({fecha:f,concepto:String(r[de]||''),referencia:rf>=0?String(r[rf]||''):'',cargo:c,abono:a})}
+    if(out.length)return out;
+  }
+  return null;
+}
+
+// Lectura de PDF por posición de columnas: se busca el renglón de encabezados (Fecha, Cargo/Retiro, Abono/Depósito)
+// y cada importe se asigna a la columna más cercana.
+const MES={ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,SET:9,OCT:10,NOV:11,DIC:12};
+const MONEY=/^-?\$?\s?\d{1,3}(,\d{3})*\.\d{2}$|^-?\$?\s?\d+\.\d{2}$/;
+function pdfDate(s,year){
+  s=norm(s).trim();const p=n=>String(n).padStart(2,'0');year=year||String(new Date().getFullYear());
+  let r=s.match(/^(\d{1,2})[\/\-\s]?([A-Z]{3})(?:[\/\-\s](\d{2,4}))?$/);
+  if(r&&MES[r[2]]){const y=r[3]?(r[3].length===2?'20'+r[3]:r[3]):year;return`${y}-${p(MES[r[2]])}-${p(r[1])}`}
+  r=s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+  if(r&&+r[2]>=1&&+r[2]<=12&&+r[1]>=1&&+r[1]<=31){const y=r[3]?(r[3].length===2?'20'+r[3]:r[3]):year;return`${y}-${p(r[2])}-${p(r[1])}`}
+  return'';
+}
+async function readPDF(file){
+  await lib(PDF_URL);const pj=window.pdfjsLib;pj.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pj.getDocument({data:await file.arrayBuffer()}).promise;const rows=[];let all='';
+  for(let pg=1;pg<=doc.numPages;pg++){
+    const page=await doc.getPage(pg),c=await page.getTextContent(),by={};
+    for(const it of c.items){const s=String(it.str||'').trim();if(!s)continue;const y=Math.round(it.transform[5]/2)*2;(by[y]=by[y]||[]).push({s,x:it.transform[4],w:it.width||0})}
+    Object.keys(by).map(Number).sort((a,b)=>b-a).forEach(y=>{const r=by[y].sort((a,b)=>a.x-b.x);rows.push(r);all+=r.map(i=>i.s).join(' ')+'\n'});
+  }
+  if(all.replace(/\s|\d/g,'').length<40)throw{message:'El PDF parece escaneado (sin texto). Usa el PDF original del banco o un Excel.'};
+  const ym=all.match(/\b(20\d\d)\b/),year=ym?ym[1]:'';
+  const si=norm(all).match(/SALDO (INICIAL|ANTERIOR)[^\d\n]*([\d,]+\.\d{2})/);
+  let cols=null;const out=[];let last=null;
+  for(const r of rows){
+    const t=norm(r.map(i=>i.s).join(' '));
+    if(/FECHA/.test(t)&&/CARGO|RETIRO/.test(t)&&/ABONO|DEPOSITO/.test(t)){
+      cols={};r.forEach(i=>{const n=norm(i.s),cx=i.x+i.w/2;if(/CARGO|RETIRO/.test(n))cols.c=cx;else if(/ABONO|DEPOSITO/.test(n))cols.a=cx;else if(/SALDO/.test(n))cols.s=cx});continue;
+    }
+    if(!cols)continue;
+    let di=-1,f='';
+    if(r[0]){f=pdfDate(r[0].s,year);if(f)di=0;else if(r[1]){f=pdfDate(r[0].s+' '+r[1].s,year);if(f)di=1}}
+    const money=r.filter((i,k)=>k>di&&MONEY.test(i.s.replace(/\s/g,'')));
+    const text=r.filter((i,k)=>k>di&&!money.includes(i)).map(i=>i.s).join(' ').trim();
+    if(!f){if(last&&!money.length&&text&&last.concepto.length<120&&!/SALDO|TOTAL|PAGINA/.test(norm(text)))last.concepto+=' '+text;continue}
+    let c=0,a=0;
+    money.forEach(i=>{const cx=i.x+i.w/2,opts=[['c',cols.c],['a',cols.a],['s',cols.s]].filter(o=>o[1]!=null).sort((p,q)=>Math.abs(cx-p[1])-Math.abs(cx-q[1]));const k=opts[0]&&opts[0][0];if(k==='c')c=num(i.s);else if(k==='a')a=num(i.s)});
+    if(!c&&!a){last=null;continue}
+    last={fecha:f,concepto:text,referencia:'',cargo:c,abono:a};out.push(last);
+  }
+  if(!out.length)throw{message:'No pude leer los movimientos de este PDF. Descarga el estado de cuenta en Excel o CSV desde tu banca en línea.'};
+  return{movimientos:out,saldoInicial:si?num(si[2]):null};
+}
+
+// Al salir del ejemplo se descarta todo lo ficticio: movimientos, facturas y el RFC de ejemplo.
+function leaveDemo(){if(!S.demo)return;S=blank();if($('rfc').value.trim().toUpperCase()===DRFC)$('rfc').value='';S.rfc=$('rfc').value.trim().toUpperCase()}
+async function readStatement(file){
+  const ext=file.name.split('.').pop().toLowerCase();let res=null;
+  status(`Leyendo ${file.name}…`);
+  if(ext==='pdf'){res=await readPDF(file)}
+  else{
+    await lib(XLSX_URL);// CSV con raw:true: la librería no convierte "05/11/2026" a fecha con orden mes/día; la fecha llega como texto y la lee toISO.
+    const wb=XLSX.read(await file.arrayBuffer(),ext==='csv'?{raw:true}:{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});const h=heuristic(rows);
+    if(!h)throw{message:'No reconocí las columnas. El archivo debe tener encabezados como Fecha, Concepto, Cargo y Abono.'};
+    res={movimientos:h};
+  }
+  const mv=(res&&Array.isArray(res.movimientos)?res.movimientos:[]).filter(x=>x&&x.fecha&&(num(x.cargo)||num(x.abono)));
+  if(!mv.length)throw{message:'No encontré movimientos en el archivo.'};
+  leaveDemo();
+  Object.assign(S,{banco:file.name,periodo:'',saldoIni:res.saldoInicial!=null&&isFinite(+res.saldoInicial)?+res.saldoInicial:null,
+    movs:mv.map((x,i)=>({id:i+1,fecha:toISO(x.fecha)||String(x.fecha),desc:String(x.concepto||'').trim(),ref:String(x.referencia||''),cargo:num(x.cargo),abono:num(x.abono),cuenta:null,conf:null,razon:'',src:null,ok:false})),sel:1});
+  match();render();status(`${mv.length} movimientos cargados.${S.facts.length?'':' Carga también tus facturas XML.'} Luego pulsa «Clasificar».`);
+}
+
+function parseCFDI(txt){
+  const d=new DOMParser().parseFromString(txt,'application/xml');const all=[...d.getElementsByTagName('*')];const by=n=>all.find(e=>e.localName===n);
+  const c=by('Comprobante');if(!c)return null;const tc=c.getAttribute('TipoDeComprobante')||'I';if(tc!=='I'&&tc!=='E')return{skip:tc};
+  const em=by('Emisor'),re=by('Receptor'),t=by('TimbreFiscalDigital'),imp=[...c.children].find(e=>e.localName==='Impuestos');
+  // Traslados por impuesto: 002 IVA, 003 IEPS. Los exentos no traen Importe.
+  let iva=0,ieps=0,nTr=0;if(imp)[...imp.getElementsByTagName('*')].filter(e=>e.localName==='Traslado').forEach(t=>{const v=+t.getAttribute('Importe')||0;nTr++;if(t.getAttribute('Impuesto')==='002')iva+=v;else if(t.getAttribute('Impuesto')==='003')ieps+=v});
+  if(!nTr)iva=+imp?.getAttribute('TotalImpuestosTrasladados')||0;
+  let isr=0,riv=0;if(imp)[...imp.getElementsByTagName('*')].filter(e=>e.localName==='Retencion').forEach(r=>{const v=+r.getAttribute('Importe')||0;if(r.getAttribute('Impuesto')==='001')isr+=v;else if(r.getAttribute('Impuesto')==='002')riv+=v});
+  const rel=all.filter(e=>e.localName==='CfdiRelacionado').map(e=>String(e.getAttribute('UUID')||'').toUpperCase()).filter(Boolean);
+  if(!t)return null;
+  return{uuid:String(t.getAttribute('UUID')).toUpperCase(),tipoC:tc,fecha:String(c.getAttribute('Fecha')||'').slice(0,10),emR:(em?.getAttribute('Rfc')||'').toUpperCase(),emN:em?.getAttribute('Nombre')||'',reR:(re?.getAttribute('Rfc')||'').toUpperCase(),reN:re?.getAttribute('Nombre')||'',
+    metodo:c.getAttribute('MetodoPago')||'',concepto:by('Concepto')?.getAttribute('Descripcion')||'',subtotal:+c.getAttribute('SubTotal')||0,iva:r2(iva),ieps:r2(ieps),isr:r2(isr),riv:r2(riv),total:+c.getAttribute('Total')||0,rel};
+}
+async function readXML(files){
+  const wasDemo=S.demo;leaveDemo();
+  let n=0,nc=0,dup=0,bad=0;const skip={},have=new Set(S.facts.map(f=>f.uuid));
+  for(const f of files){try{const r=parseCFDI(await f.text());if(!r){bad++;continue}if(r.skip){skip[r.skip]=(skip[r.skip]||0)+1;continue}if(have.has(r.uuid)){dup++;continue}S.facts.push(r);have.add(r.uuid);r.tipoC==='E'?nc++:n++}catch{bad++}}
+  let rfcMsg='';
+  let ask=false;
+  if(!S.rfc){const g=inferRFC();if(g){S.rfc=g;$('rfc').value=g;rfcMsg=` Tomé ${g} como el RFC de tu empresa porque aparece en más facturas; corrígelo si no es.`}else{ask=true;rfcMsg=' No puedo saber cuál RFC es el tuyo. ¿Cuál es tu empresa?'}}
+  retype();match();render();
+  const em=S.facts.filter(f=>f.tipo==='emitida'&&f.tipoC!=='E').length,rc=S.facts.filter(f=>f.tipo==='recibida'&&f.tipoC!=='E').length,aj=S.facts.filter(f=>!f.tipo).length;
+  const sk=Object.entries(skip).map(([k,v])=>`${v} ${k==='P'?pl(v,'complemento de pago','complementos de pago'):k==='N'?pl(v,'recibo de nómina','recibos de nómina'):pl(v,'CFDI tipo '+k,'CFDI tipo '+k)}`);
+  const parts=[`${n} ${pl(n,'factura')} (${em} ${pl(em,'emitida')}, ${rc} ${pl(rc,'recibida')})`];
+  if(nc)parts.push(`${nc} ${pl(nc,'nota de crédito','notas de crédito')}, ${pl(nc,'restada','restadas')} de su factura relacionada`);
+  if(sk.length)parts.push(`omití ${sk.join(' y ')}: todavía no se procesan`);
+  if(dup)parts.push(`${dup} ${pl(dup,'repetida')}`);
+  if(bad)parts.push(`${bad} ${pl(bad,'archivo no válido','archivos no válidos')}`);
+  if(aj)parts.push(`${aj} no ${pl(aj,'corresponde','corresponden')} al RFC de la empresa`);
+  status(`Cargué ${parts.join('; ')}.${rfcMsg}${wasDemo||!S.movs.length?' Después carga el estado de cuenta.':''}`,false,ask?rfcOptions():null);
+}
+function applyRFC(v){
+  v=String(v||'').trim().toUpperCase();$('rfc').value=v;S.rfc=v;
+  S.movs.forEach(m=>{const f=S.facts.find(x=>x.uuid===m.factLock);if(f&&!f.tipo)m.factLock=null});
+  retype();match();render();if(S.demo)return;
+  const aj=S.facts.filter(f=>!f.tipo).length;
+  status(v?`Facturas clasificadas con el RFC ${v}.${aj?` ${aj} no ${pl(aj,'corresponde','corresponden')} a este RFC.`:''}`:'Sin RFC no puedo separar emitidas y recibidas.');
+}
+
+// Clasificación por reglas: palabras clave del concepto bancario y facturas ligadas.
+// [patrón, lado (c cargo, a abono, * ambos), cuenta, confianza, razón]
+const RULES=[
+  [/\bIVA\b.*COMISION|COMISION.*\bIVA\b/,'c','1150',95,'IVA de comisión bancaria, acreditable.'],
+  [/COMISION|ANUALIDAD|MEMBRESIA BANCARIA|CUOTA DE MANEJO/,'c','6140',95,'Comisión bancaria; el estado de cuenta funciona como comprobante.'],
+  [/INTERES(ES)?\s+(GANADO|A FAVOR|PAGADO)|RENDIMIENTO/,'a','7100',95,'Intereses generados por la cuenta.'],
+  [/NOMINA|DISPERSION/,'c','2160',92,'Dispersión de nómina.'],
+  [/\bSAT\b|LINEA DE CAPTURA|LINEA CAPTURA|IMPUESTOS? FEDERAL|\bIMSS\b|INFONAVIT|SIPARE/,'c','2150',90,'Pago de impuestos o cuotas.'],
+  [/TRASPASO.*PROPIA|TRASPASO ENTRE CUENTAS|TRASPASO A INVERSION|INVERSION/,'c','1105',85,'Traspaso entre cuentas propias.'],
+  [/GASOLIN|COMBUSTIBLE|PEMEX|OXXO GAS|\bG500\b/,'c','6130',84,'Combustible.'],
+  [/\bRENTA\b|ARRENDA/,'c','6100',85,'Arrendamiento.'],
+  [/INTERNET|TELEFON|TELCEL|TELMEX|IZZI|TOTALPLAY|MEGACABLE|\bAT&T\b|MOVISTAR/,'c','6110',85,'Teléfono o internet.'],
+  [/SOFTWARE|SUSCRIP|LICENCIA|GOOGLE|MICROSOFT|ADOBE|AMAZON WEB|DROPBOX|ZOOM/,'c','6120',80,'Software o suscripción.'],
+  [/HONORARIO|CONTABLE|ASESORIA|SERVICIOS PROFESIONALES|DESPACHO/,'c','6150',78,'Honorarios o servicios profesionales.'],
+  [/PAPELERIA|OFFICE DEPOT|OFFICEMAX|LUMEN/,'c','6160',75,'Papelería y gastos generales.']
+];
+function guess(m){
+  const d=norm(m.desc),side=m.cargo?'c':'a',f=factOf(m);
+  for(const[re,s,c,conf,why]of RULES)if((s==='*'||s===side)&&re.test(d))return[c,f?Math.min(99,conf+4):conf,why];
+  if(m.cargo){
+    if(f)return['2110',85,`Pago a proveedor; coincide con la factura de ${f.nombre}.`];
+    if(/RETIRO|CAJERO|EFECTIVO/.test(d))return['1190',60,'Retiro en efectivo sin destino conocido; queda como gasto por comprobar.'];
+    if(/SPEI|TRANSFERENCIA|TRASPASO|PAGO/.test(d))return['2110',55,'Probable pago a proveedor; confirma con la factura.'];
+    return['6160',40,'Sin patrón reconocible; revisa la cuenta.'];
+  }
+  if(f)return['1130',90,`Cobro a cliente; coincide con la factura emitida a ${f.nombre}.`];
+  if(/EFECTIVO/.test(d))return['1190',40,'Depósito en efectivo sin referencia ni cliente identificable.'];
+  if(/SPEI|TRANSFERENCIA|RECIBIDO|DEPOSITO/.test(d))return['1130',60,'Probable cobro a cliente; falta la factura emitida.'];
+  return['1190',40,'Depósito sin origen identificable.'];
+}
+function classify(){
+  if(!S.movs.length){status('Primero carga un estado de cuenta.',true);return}
+  match();let n=0;
+  S.movs.forEach(m=>{if(m.src==='manual')return;const[c,conf,why]=guess(m);m.cuenta=c;m.conf=conf;m.razon=why;m.src='auto';n++});
+  render();status(`Clasifiqué ${n} ${pl(n,'movimiento')}. Revisa las alertas y marca cada póliza como revisada.`);
+}
+
+function exportCSV(){
+  const rows=[['Folio','Fecha','Tipo','Cuenta','Nombre cuenta','Concepto','Debe','Haber','UUID','Motivo sin CFDI','Revisado']];
+  [...S.movs].sort((a,b)=>a.folio<b.folio?-1:1).forEach(m=>lines(m).forEach(l=>rows.push([m.folio,m.fecha,m.cargo?'Egresos':'Ingresos',l[0],CN[l[0]]||'',m.desc,l[1]||'',l[2]||'',factOf(m)?.uuid||'',m.noCfdi||'',m.ok?'Sí':'No'])));
+  const csv='﻿'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`poliza-${(S.periodo||'periodo').replace(/\s+/g,'-').toLowerCase()}.csv`;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);status('Póliza exportada.');
+}
+
+$('fEdo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await readStatement(f)}catch(err){status(errMsg(err),true)}};
+$('fXml').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await readXML(fs)};
+$('bIA').onclick=classify;$('bExp').onclick=exportCSV;$('bDemo').onclick=()=>{loadDemo();status('Ejemplo restaurado.')};
+$('rfc').onchange=e=>applyRFC(e.target.value);
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{e.preventDefault();const fs=[...e.dataTransfer.files];const x=fs.filter(f=>/\.xml$/i.test(f.name)),o=fs.find(f=>/\.(pdf|xlsx|xls|csv)$/i.test(f.name));try{if(x.length)await readXML(x);if(o)await readStatement(o)}catch(err){status(errMsg(err),true)}});
+
+loadDemo();
+}
+</script>
+</body>
+</html>
